@@ -86,10 +86,62 @@ Changes to Outputs:
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+- どこまで進んだか：基礎 
+- やったこと：動作・公開範囲・構成・月額試算）
+- 基礎の記録（動作・公開範囲・構成・月額試算）：＜時刻＞2026-12-03T12:57:28.500000+00:00 2026/12/03/＜モデル＞ Using model: us.amazon.nova-lite-v1:0
+Switching to the shared Bedrock role＜トークン数＞"usage": {"inputTokens": 2, "outputTokens": 31, "totalTokens": 33, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}＜実行時間＞Duration: 5879.07 ms
+●公開範囲　画面の URL（CloudFront / S3）   CloudFront の URL（[https://d33caea6asqruy.cloudfront.net/](https://d33caea6asqruy.cloudfront.net/)）自体はインターネット経由でアクセスでき、ログイン画面（サインイン画面）が表示されます。ただし、チャット画面やチャット機能を使うには Cognito での認証が必要
+サインアップ（新規ユーザー登録）誰でも画面から自由にセルフサインアップできるわけではなく、terraform.tfvars の allowed_emails に登録されたユーザー（管理者が Cognito ユーザープールに作成したユーザー）が対象
+APIAPI Gateway 側で Cognito 認証（JWT / オーソライザー）がかかっており、有効な認証トークンがないと API は呼べない。
+ログインしないと何ができないかチャット画面の利用（メッセージ送信・返信受信）ができず、API を叩いても認証エラーになり、Bedrock での推論も実行されない
+●構成
+画面配信（CDN・静的ファイル配置）
+
+Amazon CloudFront：aws_cloudfront_distribution.website、aws_cloudfront_origin_access_control.website
+
+Amazon S3：aws_s3_bucket.website、aws_s3_object.index_html、aws_s3_object.config_js、aws_s3_object.frontend["assets/index-CcxwEGk7.css"]、aws_s3_object.frontend["assets/index-Y9S7VBKr.js"]、バケットポリシー／CORS／パブリックアクセスブロック関連リソース
+
+認証・ユーザー管理
+
+Amazon Cognito：aws_cognito_user_pool.chatbot、aws_cognito_user_pool_client.chatbot、aws_cognito_user.allowed[0]
+
+API 受け口
+
+Amazon API Gateway：aws_api_gateway_rest_api.chatbot、aws_api_gateway_resource.chat、aws_api_gateway_method.chat_post、aws_api_gateway_integration.chat_post、aws_api_gateway_stage.prod、および options / root 用の method・integration・response 関連リソース
+
+チャット処理・権限（IAM）・推論呼び出し
+
+AWS Lambda：aws_lambda_function.chat、aws_lambda_permission.api_gateway
+
+AWS IAM：aws_iam_role.chat_lambda、aws_iam_role_policy.chat_lambda_bedrock、aws_iam_role_policy_attachment.chat_lambda_basic
+
+Amazon Bedrock：Terraform state 上の AWS リソースではなく、Lambda から推論 API（今回ログで確認した us.amazon.nova-lite-v1:0）を呼び出す連携先
+
+ログ
+
+Amazon CloudWatch：aws_cloudwatch_log_group.chat_lambda
+
+●月額計算
+　前提　モデル：us.amazon.nova-lite-v1:0（US クロスリージョン / US リージョン基準）   入力単価：$0.06 / 100万トークン（1トークンあたり $0.00000006）   出力単価：$0.24 / 100万トークン（1トークンあたり $0.00000024）   1 か月の質問数の仮定（例）：利用者 100 人 × 1 日 10 回 × 20 日 = 20,000 回1 回あたりのトークン数の仮定：先ほどログで確認した「こんにちは」1回分（入力 2 トークン、出力 31 トークン）を基準
+●推論の月額　
+
+1 回の質問あたりの推論コスト（無料枠含む）
+
+入力：2 × $0.00000006 = $0.00000012
+
+出力：31 × $0.00000024 = $0.00000744
+
+合計：2 × ($0.06 / 1,000,000) + 31 × ($0.24 / 1,000,000) = $0.00000756 / 回
+
+月 20,000 回の場合の推論月額
+
+入力合計：20,000 × 2 = 40,000 トークン → 40,000 / 1,000,000 × $0.06 = $0.0024
+
+出力合計：20,000 × 31 = 620,000 トークン → 620,000 / 1,000,000 × $0.24 = $0.1488
+
+推論の月額合計：$0.0024 + $0.1488 = $0.1512（約 $0.15、1ドル=150円換算で約23円）
+
+ AI ツールを使った箇所と、自分で確かめた範囲：月額計算と基礎の記録はAIを使った。そのほかは調べた
 - 気づき・疑問：
 
 ### 実装 の記録
