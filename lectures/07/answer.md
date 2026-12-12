@@ -198,4 +198,4 @@ Amazon CloudWatch：aws_cloudwatch_log_group.chat_lambda
 
 - 片付けの状況：済 
 - `terraform destroy` の最後の行：Destroy complete! Resources: 36 destroyed.
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：バケット simplechat-tfstate-142547414738-us-east-1 を削除しました。
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：バケット simplechat-tfstate-us-east-1 を削除しました。
